@@ -104,27 +104,50 @@ final class WidgetUITests: SodaUITestCase {
         let logCan = home.buttons["Log a can"].firstMatch
         if !logCan.waitForExistence(timeout: 3) {
             home.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.7)).press(forDuration: 2)
-            screenshot("w1")
             home.buttons["Edit"].firstMatch.tap()
             home.buttons["Add Widget"].firstMatch.tap()
             let search = home.searchFields.firstMatch
             XCTAssertTrue(search.waitForExistence(timeout: 8))
             search.tap()
             search.typeText("SodaTracker")
-            screenshot("w2")
             home.collectionViews.cells.matching(NSPredicate(format: "label CONTAINS 'SodaTracker'")).firstMatch.tap()
-            screenshot("w3")
             home.buttons.matching(NSPredicate(format: "label CONTAINS 'Add Widget'")).firstMatch.tap()
             home.buttons["Done"].firstMatch.tap()
         }
         XCTAssertTrue(logCan.waitForExistence(timeout: 8))
         logCan.tap()
-        sleep(3)
+        let expected = (before + 12).formatted(.number.precision(.fractionLength(0...1))) + " oz"
+        var widgetUpdated = home.staticTexts[expected].waitForExistence(timeout: 10)
+        if !widgetUpdated {
+            // iOS ignores widget buttons for a few seconds after an install, while it registers their
+            // actions, and each test run reinstalls the app. The second tap below gets no retry.
+            print("RETRIED first tap")
+            logCan.tap()
+            widgetUpdated = home.staticTexts[expected].waitForExistence(timeout: 10)
+        }
         screenshot("widget")
+        XCTAssertTrue(widgetUpdated, "The widget should show the new total")
 
         app.activate()
-        let expected = (before + 12).formatted(.number.precision(.fractionLength(0...1))) + " oz"
         let updated = expectation(for: NSPredicate(format: "label == %@", expected), evaluatedWith: today)
         wait(for: [updated], timeout: 8)
+
+        // A widget tap must not throw away a half-finished entry.
+        app.buttons["log-fountain"].tap()
+        let ounces = app.textFields["ouncesField"]
+        XCTAssertTrue(ounces.waitForExistence(timeout: 5))
+        ounces.tap()
+        ounces.typeText("31")
+        XCUIDevice.shared.press(.home)
+        XCTAssertTrue(logCan.waitForExistence(timeout: 8))
+        logCan.tap()
+        let next = (before + 24).formatted(.number.precision(.fractionLength(0...1))) + " oz"
+        XCTAssertTrue(home.staticTexts[next].waitForExistence(timeout: 15))
+        app.activate()
+        XCTAssertTrue(ounces.waitForExistence(timeout: 5))
+        XCTAssertEqual(ounces.value as? String, "31")
+        app.buttons["Cancel"].tap()
+        let caughtUp = expectation(for: NSPredicate(format: "label == %@", next), evaluatedWith: today)
+        wait(for: [caughtUp], timeout: 8)
     }
 }

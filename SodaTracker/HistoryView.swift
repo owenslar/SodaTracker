@@ -4,6 +4,7 @@ import SwiftUI
 struct HistoryView: View {
     @Environment(\.modelContext) private var context
     @Query(sort: \DrinkEntry.date, order: .reverse) private var entries: [DrinkEntry]
+    @Binding var editorOpen: Bool
     @State private var editing: DrinkEntry?
     @State private var deleteError: String?
 
@@ -51,7 +52,8 @@ struct HistoryView: View {
                     }
                 }
             }
-            .sheet(item: $editing) { EntryEditor(entry: $0) }
+            .onChange(of: editing) { if editing != nil { editorOpen = true } }
+            .sheet(item: $editing, onDismiss: { editorOpen = false }) { EntryEditor(entry: $0) }
             .alert("Couldn't delete", isPresented: .constant(deleteError != nil)) {
                 Button("OK") { deleteError = nil }
             } message: { Text(deleteError ?? "") }

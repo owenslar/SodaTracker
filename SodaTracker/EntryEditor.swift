@@ -49,7 +49,9 @@ struct EntryEditor: View {
     }
 
     private var ounces: Double? {
-        guard let value = Double(ouncesText.replacingOccurrences(of: ",", with: ".")),
+        // The second parse handles keyboards with non-Latin digits.
+        guard let value = Double(ouncesText.replacingOccurrences(of: ",", with: "."))
+                ?? (try? Double(ouncesText, format: .number)),
               value > 0, value <= 256 else { return nil }
         return value
     }

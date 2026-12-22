@@ -86,12 +86,18 @@ struct SodaStats {
 
     init(records all: [DrinkRecord], period: StatsPeriod, now: Date = .now, calendar: Calendar = .current) {
         func day(_ date: Date) -> Date { calendar.startOfDay(for: date) }
-        func daysBetween(_ a: Date, _ b: Date) -> Int { calendar.dateComponents([.day], from: a, to: b).day ?? 0 }
+        // Noon to noon, because in some time zones daylight saving skips midnight itself.
+        func noon(_ date: Date) -> Date { calendar.date(bySettingHour: 12, minute: 0, second: 0, of: date) ?? date }
+        func daysBetween(_ a: Date, _ b: Date) -> Int {
+            calendar.dateComponents([.day], from: noon(a), to: noon(b)).day ?? 0
+        }
 
         let today = day(now)
         let ouncesByDay = Dictionary(grouping: all) { day($0.wallDate) }.mapValues(\.totalOunces)
         let allDays = ouncesByDay.keys.sorted()
         let firstDay = min(allDays.first ?? today, today)
+        // Flying west across the date line can leave drinks dated "tomorrow".
+        let lastDay = max(allDays.last ?? today, today)
 
         // Selected period
         let start = period.start(today: today, calendar: calendar) ?? firstDay
@@ -99,7 +105,7 @@ struct SodaStats {
         let records = all.filter { $0.wallDate >= start }.sorted { $0.date < $1.date }
         let total = records.totalOunces
         let count = records.drinkCount
-        let dayCount = max(1, daysBetween(trackedStart, today) + 1)
+        let dayCount = max(1, daysBetween(trackedStart, lastDay) + 1)
         totalOunces = total
         drinkCount = count
         trackedDays = dayCount
@@ -123,7 +129,7 @@ struct SodaStats {
         let byBucket = Dictionary(grouping: records) { bucketStart($0.wallDate) }.mapValues(\.totalOunces)
         var trend: [Bucket] = []
         var cursor = bucketStart(start)
-        while cursor <= today {
+        while cursor <= lastDay {
             trend.append(Bucket(start: cursor, ounces: byBucket[cursor] ?? 0))
             guard let next = calendar.date(byAdding: unit, value: 1, to: cursor) else { break }
             cursor = bucketStart(next)
@@ -171,7 +177,8 @@ struct SodaStats {
             .compactMap { $0.map(\.wallDate).min() }
             .map { calendar.component(.hour, from: $0) * 60 + calendar.component(.minute, from: $0) }
             .sorted()
-        typicalFirstDrink = firstDrinks.isEmpty ? nil : firstDrinks[firstDrinks.count / 2]
+        typicalFirstDrink = firstDrinks.isEmpty ? nil
+            : (firstDrinks[(firstDrinks.count - 1) / 2] + firstDrinks[firstDrinks.count / 2]) / 2
 
         // All-time records
         biggestDay = ouncesByDay.max { ($0.value, $1.key) < ($1.value, $0.key) }.map { Day(date: $0.key, ounces: $0.value) }

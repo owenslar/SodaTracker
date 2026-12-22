@@ -4,7 +4,9 @@ import SwiftUI
 
 struct StatsView: View {
     @Query private var entries: [DrinkEntry]
-    @State private var period = StatsPeriod.month
+    @Environment(\.scenePhase) private var scenePhase
+    @Binding var period: StatsPeriod
+    @State private var now = Date.now
     @State private var selectedDate: Date?
 
     var body: some View {
@@ -14,12 +16,18 @@ struct StatsView: View {
                     ContentUnavailableView("No stats yet", systemImage: "chart.bar.fill",
                                            description: Text("Log a drink to start seeing your habits."))
                 } else {
-                    content(SodaStats(records: entries.map { $0.record() }, period: period))
+                    content(SodaStats(records: entries.map { $0.record() }, period: period, now: now))
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(Color(.systemGroupedBackground))
             .navigationTitle("Stats")
+            .onAppear { now = .now }
+            .onChange(of: entries.count) { now = .now }
+            .onChange(of: scenePhase) { if scenePhase == .active { now = .now } }
+            .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged).receive(on: RunLoop.main)) { _ in
+                now = .now
+            }
         }
     }
 

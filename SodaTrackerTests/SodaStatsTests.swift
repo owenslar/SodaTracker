@@ -102,7 +102,7 @@ struct SodaStatsTests {
         #expect(s.peakWeekday == 2)
         #expect(s.weekendAverage == 6)
         #expect(s.weekdayAverage == 21)
-        #expect(s.typicalFirstDrink == 9 * 60)
+        #expect(s.typicalFirstDrink == 8 * 60 + 45) // Median of 9:00 and 8:30
         #expect(s.activeDays == 2)
     }
 
@@ -128,6 +128,27 @@ struct SodaStatsTests {
         let s = stats([drink(date, zone: "America/New_York")])
         #expect(s.peakHour == 1)
         #expect(s.biggestDay?.date == at(12, 21, 0))
+    }
+
+    @Test func streakSurvivesMidnightDaylightSaving() {
+        // Chile's clocks skip midnight on Sunday, September 6, 2026.
+        var chile = calendar
+        chile.timeZone = TimeZone(identifier: "America/Santiago")!
+        let days = (5...7).map { chile.date(from: DateComponents(year: 2026, month: 9, day: $0, hour: 15))! }
+        let records = days.map { DrinkRecord(container: .can, ouncesEach: 12, date: $0, calendar: chile) }
+        let s = SodaStats(records: records, period: .all, now: days[2], calendar: chile)
+        #expect(s.longestStreak == 3)
+        #expect(s.trackedDays == 3)
+    }
+
+    @Test func drinksDatedTomorrowStayConsistent() {
+        // 12:15 AM on the 23rd in Tokyo is still the 22nd in Denver.
+        var tokyo = calendar
+        tokyo.timeZone = TimeZone(identifier: "Asia/Tokyo")!
+        let date = tokyo.date(from: DateComponents(year: 2026, month: 12, day: 23, hour: 0, minute: 15))!
+        let s = stats([drink(at(12, 22, 1)), drink(date, zone: "Asia/Tokyo")])
+        #expect(s.activeDays == 2 && s.trackedDays == 2)
+        #expect(s.buckets.reduce(0) { $0 + $1.ounces } == s.totalOunces)
     }
 
     @Test func csvEscapesAndKeepsOffset() {

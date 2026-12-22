@@ -3,6 +3,7 @@ import SwiftUI
 
 struct LogView: View {
     @Query(sort: \DrinkEntry.date, order: .reverse) private var entries: [DrinkEntry]
+    @Binding var editorOpen: Bool
     @State private var logging: ContainerType?
     @State private var savedCount = 0
 
@@ -23,7 +24,8 @@ struct LogView: View {
             }
             .background(Color(.systemGroupedBackground))
             .navigationTitle("Diet Coke")
-            .sheet(item: $logging) { container in
+            .onChange(of: logging) { if logging != nil { editorOpen = true } }
+            .sheet(item: $logging, onDismiss: { editorOpen = false }) { container in
                 EntryEditor(container: container) { savedCount += 1 }
             }
             .sensoryFeedback(.success, trigger: savedCount)

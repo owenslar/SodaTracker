@@ -25,16 +25,22 @@ struct RootView: View {
     @Environment(\.scenePhase) private var scenePhase
     @State private var screen = Screen.log
     @State private var dataVersion = 0
+    @State private var editorOpen = false
+    @State private var period = StatsPeriod.month
 
     var body: some View {
         TabView(selection: $screen) {
-            Tab("Log", systemImage: "plus.circle.fill", value: Screen.log) { LogView().id(dataVersion) }
-            Tab("Stats", systemImage: "chart.bar.fill", value: Screen.stats) { StatsView().id(dataVersion) }
-            Tab("History", systemImage: "list.bullet", value: Screen.history) { HistoryView().id(dataVersion) }
+            Tab("Log", systemImage: "plus.circle.fill", value: Screen.log) { LogView(editorOpen: $editorOpen).id(dataVersion) }
+            Tab("Stats", systemImage: "chart.bar.fill", value: Screen.stats) { StatsView(period: $period).id(dataVersion) }
+            Tab("History", systemImage: "list.bullet", value: Screen.history) { HistoryView(editorOpen: $editorOpen).id(dataVersion) }
         }
-        .onChange(of: scenePhase) { _, phase in
-            // Rebuild the queries to pick up drinks logged from the widget.
-            if phase == .active, Store.consumeWidgetWrite() { dataVersion += 1 }
-        }
+        .onChange(of: scenePhase) { loadWidgetDrinks() }
+        .onChange(of: editorOpen) { loadWidgetDrinks() }
+    }
+
+    /// Rebuilds the queries to pick up drinks logged from the widget. That also closes any open
+    /// sheet, so it waits until the user is done editing.
+    private func loadWidgetDrinks() {
+        if scenePhase == .active, !editorOpen, Store.consumeWidgetWrite() { dataVersion += 1 }
     }
 }
