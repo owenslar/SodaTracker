@@ -11,13 +11,13 @@ struct LogView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(spacing: 20) {
+                VStack(spacing: 12) {
                     // Keeps "time since" and the day rollover current while the app stays open.
                     TimelineView(.everyMinute) { _ in summary(now: .now) }
                     LazyVGrid(columns: columns, spacing: 12) {
                         ForEach(ContainerType.allCases.filter { $0 != .fountain }) { tile($0) }
                     }
-                    tile(.fountain)
+                    fountainTile
                 }
                 .padding()
             }
@@ -48,20 +48,38 @@ struct LogView: View {
             }
         }
         .frame(maxWidth: .infinity)
-        .padding(.vertical, 20)
+        .padding(.vertical, 14)
         .background(Color(.secondarySystemGroupedBackground), in: .rect(cornerRadius: 20))
+    }
+
+    private var fountainTile: some View {
+        Button { logging = .fountain } label: {
+            HStack(spacing: 16) {
+                ContainerIcon(container: .fountain, height: 40)
+                VStack(alignment: .leading) {
+                    Text(ContainerType.fountain.name).font(.headline).foregroundStyle(Color.primary)
+                    Text("Any size").font(.subheadline).foregroundStyle(.secondary)
+                }
+            }
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 14)
+            .background(Color(.secondarySystemGroupedBackground), in: .rect(cornerRadius: 20))
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("log-fountain")
     }
 
     private func tile(_ container: ContainerType) -> some View {
         Button { logging = container } label: {
-            VStack(spacing: 8) {
-                ContainerIcon(container: container, height: 56)
+            VStack(spacing: 6) {
+                ContainerIcon(container: container, height: 50)
                 Text(container.name).font(.headline).foregroundStyle(Color.primary)
                 Text(container.defaultOunces.map { "\($0.ounceText) oz" } ?? "Any size")
                     .font(.subheadline).foregroundStyle(.secondary)
             }
             .frame(maxWidth: .infinity)
-            .padding(.vertical, 16)
+            .padding(.vertical, 14)
             .background(Color(.secondarySystemGroupedBackground), in: .rect(cornerRadius: 20))
         }
         .buttonStyle(.plain)

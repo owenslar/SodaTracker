@@ -94,6 +94,7 @@ struct EntryEditor: View {
                 Button("OK") { saveError = nil }
             } message: { Text(saveError ?? "") }
         }
+        .presentationBackground(Color(.systemGroupedBackground))
         .presentationDetents(entry == nil && container != .fountain ? [.medium, .large] : [.large])
     }
 
