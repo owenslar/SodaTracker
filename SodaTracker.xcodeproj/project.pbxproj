@@ -366,6 +366,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = Config/SodaTracker.entitlements;
+				DEVELOPMENT_TEAM = 2BHZ9JW246;
 				ENABLE_PREVIEWS = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = SodaTracker;
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
@@ -409,6 +410,7 @@
 			buildSettings = {
 				APPLICATION_EXTENSION_API_ONLY = YES;
 				CODE_SIGN_ENTITLEMENTS = Config/SodaWidget.entitlements;
+				DEVELOPMENT_TEAM = 2BHZ9JW246;
 				INFOPLIST_FILE = "Config/SodaWidget-Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = SodaTracker;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -461,6 +463,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = Config/SodaTracker.entitlements;
+				DEVELOPMENT_TEAM = 2BHZ9JW246;
 				ENABLE_PREVIEWS = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = SodaTracker;
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
@@ -498,6 +501,7 @@
 			buildSettings = {
 				APPLICATION_EXTENSION_API_ONLY = YES;
 				CODE_SIGN_ENTITLEMENTS = Config/SodaWidget.entitlements;
+				DEVELOPMENT_TEAM = 2BHZ9JW246;
 				INFOPLIST_FILE = "Config/SodaWidget-Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = SodaTracker;
 				LD_RUNPATH_SEARCH_PATHS = (
