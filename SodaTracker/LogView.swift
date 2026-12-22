@@ -1,0 +1,71 @@
+import SwiftData
+import SwiftUI
+
+struct LogView: View {
+    @Query(sort: \DrinkEntry.date, order: .reverse) private var entries: [DrinkEntry]
+    @State private var logging: ContainerType?
+    @State private var savedCount = 0
+
+    private let columns = [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)]
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(spacing: 20) {
+                    // Keeps "time since" and the day rollover current while the app stays open.
+                    TimelineView(.everyMinute) { _ in summary(now: .now) }
+                    LazyVGrid(columns: columns, spacing: 12) {
+                        ForEach(ContainerType.allCases.filter { $0 != .fountain }) { tile($0) }
+                    }
+                    tile(.fountain)
+                }
+                .padding()
+            }
+            .background(Color(.systemGroupedBackground))
+            .navigationTitle("Diet Coke")
+            .sheet(item: $logging) { container in
+                EntryEditor(container: container) { savedCount += 1 }
+            }
+            .sensoryFeedback(.success, trigger: savedCount)
+        }
+    }
+
+    private func summary(now: Date) -> some View {
+        let today = entries.map { $0.record() }.onDay(of: now)
+        let count = today.drinkCount
+        return VStack(spacing: 4) {
+            Text("Today").font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
+            Text("\(today.totalOunces.ounceText) oz")
+                .font(.system(size: 56, weight: .bold, design: .rounded))
+                .contentTransition(.numericText())
+                .accessibilityIdentifier("todayOunces")
+            Text(count == 1 ? "1 drink" : "\(count) drinks")
+            if let last = entries.first?.date {
+                Text(now.timeIntervalSince(last) < 60
+                     ? "Last one just now"
+                     : "Last one \(last.formatted(.relative(presentation: .numeric)))")
+                    .font(.subheadline).foregroundStyle(.secondary)
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 20)
+        .background(Color(.secondarySystemGroupedBackground), in: .rect(cornerRadius: 20))
+    }
+
+    private func tile(_ container: ContainerType) -> some View {
+        Button { logging = container } label: {
+            VStack(spacing: 8) {
+                ContainerIcon(container: container, height: 56)
+                Text(container.name).font(.headline).foregroundStyle(Color.primary)
+                Text(container.defaultOunces.map { "\($0.ounceText) oz" } ?? "Any size")
+                    .font(.subheadline).foregroundStyle(.secondary)
+            }
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 16)
+            .background(Color(.secondarySystemGroupedBackground), in: .rect(cornerRadius: 20))
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("log-\(container.rawValue)")
+    }
+}
