@@ -50,6 +50,8 @@ struct SodaStats {
     // Selected period
     let totalOunces: Double
     let drinkCount: Int
+    /// How many of the drinks have a known time. Time-of-day stats use only these.
+    let timedDrinkCount: Int
     /// Days averaged over: from the period's start, or the first ever entry if later, through today.
     let trackedDays: Int
     let activeDays: Int
@@ -108,6 +110,8 @@ struct SodaStats {
         let dayCount = max(1, daysBetween(trackedStart, lastDay) + 1)
         totalOunces = total
         drinkCount = count
+        let timed = records.filter(\.hasTime)
+        timedDrinkCount = timed.drinkCount
         trackedDays = dayCount
         activeDays = allDays.filter { $0 >= start }.count
 
@@ -138,7 +142,7 @@ struct SodaStats {
         bucketUnit = unit
 
         // Patterns
-        let byHour = Dictionary(grouping: records) { calendar.component(.hour, from: $0.wallDate) }
+        let byHour = Dictionary(grouping: timed) { calendar.component(.hour, from: $0.wallDate) }
         hours = (0..<24).map { Hour(hour: $0, ounces: byHour[$0]?.totalOunces ?? 0) }
 
         var occurrences: [Int: Int] = [:]
@@ -167,13 +171,17 @@ struct SodaStats {
             .map { PlaceTotal(name: $0.last!.place!, ounces: $0.totalOunces, count: $0.drinkCount) }
             .sorted { ($0.count, $0.ounces, $1.name) > ($1.count, $1.ounces, $0.name) }
 
-        if let first = records.first, let last = records.last, last.date > first.date {
+        if let first = records.first, let last = records.last, last.date > first.date,
+           // An unknown time can be off by half a day, which only a longer span averages out.
+           (first.hasTime && last.hasTime) || daysBetween(first.wallDate, last.wallDate) >= 7 {
             averageGap = last.date.timeIntervalSince(first.date) / Double(count - 1)
         } else {
             averageGap = nil
         }
 
+        // Skip days with any unknown time: the first drink might be the one without it.
         let firstDrinks = Dictionary(grouping: records) { day($0.wallDate) }.values
+            .filter { $0.allSatisfy(\.hasTime) }
             .compactMap { $0.map(\.wallDate).min() }
             .map { calendar.component(.hour, from: $0) * 60 + calendar.component(.minute, from: $0) }
             .sorted()

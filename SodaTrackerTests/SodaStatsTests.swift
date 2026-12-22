@@ -18,8 +18,8 @@ struct SodaStatsTests {
     }
 
     func drink(_ date: Date, _ container: ContainerType = .can, oz: Double = 12, qty: Int = 1,
-               zone: String? = nil, place: String? = nil, note: String? = nil) -> DrinkRecord {
-        DrinkRecord(container: container, ouncesEach: oz, quantity: qty, date: date,
+               timed: Bool = true, zone: String? = nil, place: String? = nil, note: String? = nil) -> DrinkRecord {
+        DrinkRecord(container: container, ouncesEach: oz, quantity: qty, date: date, hasTime: timed,
                     timeZoneID: zone, place: place, note: note, calendar: calendar)
     }
 
@@ -151,10 +151,49 @@ struct SodaStatsTests {
         #expect(s.buckets.reduce(0) { $0 + $1.ounces } == s.totalOunces)
     }
 
+    @Test func unknownTimesOnlyAffectTimeStats() {
+        let s = stats([drink(at(12, 10), qty: 3, timed: false),
+                       drink(at(12, 20), timed: false), drink(at(12, 20, 8)),
+                       drink(at(12, 21, 15))])
+        #expect(s.totalOunces == 72 && s.drinkCount == 6 && s.activeDays == 3)
+        #expect(s.timedDrinkCount == 2)
+        #expect(s.hours[12].ounces == 0 && s.hours[8].ounces == 12 && s.hours[15].ounces == 12)
+        #expect(s.typicalFirstDrink == 15 * 60) // The 20th is skipped: its first drink is uncertain.
+        #expect(s.averageGap != nil)
+    }
+
+    @Test func allUnknownTimes() {
+        let s = stats([drink(at(12, 20), timed: false), drink(at(12, 21), timed: false)])
+        #expect(s.peakHour == nil && s.typicalFirstDrink == nil && s.averageGap == nil)
+        #expect(s.longestStreak == 2 && s.peakWeekday != nil)
+    }
+
+    @Test func pastDayBuildsUntimedEntries() {
+        var day = PastDay()
+        #expect(day.isEmpty)
+        day.counts[.init(container: .can, ounces: 12)] = 2
+        day.counts[.init(container: .bottle, ounces: 16.9)] = 1
+        day.counts[.init(container: .tallCan, ounces: 16)] = 0
+        day.fountains = [.init(ouncesText: "", place: " Swig ")]
+        #expect(!day.isValid)
+        day.fountains[0].ouncesText = "32"
+        #expect(day.isValid && day.drinkCount == 4)
+        let entries = day.entries(on: at(12, 1, 23), calendar: calendar)
+        #expect(entries.count == 3)
+        #expect(entries.allSatisfy { !$0.hasTime && $0.date == at(12, 1, 12) })
+        #expect(entries.map { $0.record(calendar: calendar) }.totalOunces == 72.9)
+        #expect(entries.last?.place == "Swig")
+    }
+
+    @Test func csvMarksUnknownTimes() {
+        let row = CSVExport(records: [drink(at(12, 1), timed: false)]).text().components(separatedBy: "\r\n")[1]
+        #expect(row == "2026-12-01,no,America/Denver,Can,1,12.0,12.0,46,,")
+    }
+
     @Test func csvEscapesAndKeepsOffset() {
         let csv = CSVExport(records: [drink(at(12, 22, 9), .fountain, oz: 32, zone: "America/Denver",
                                             place: "Joe's, \"Main\"", note: "extra ice")]).text()
         let row = csv.components(separatedBy: "\r\n")[1]
-        #expect(row == "2026-12-22T09:00:00-07:00,America/Denver,Fountain,1,32.0,32.0,123,\"Joe's, \"\"Main\"\"\",extra ice")
+        #expect(row == "2026-12-22T09:00:00-07:00,yes,America/Denver,Fountain,1,32.0,32.0,123,\"Joe's, \"\"Main\"\"\",extra ice")
     }
 }

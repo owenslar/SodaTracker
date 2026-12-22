@@ -67,6 +67,50 @@ final class LogFlowUITests: SodaUITestCase {
 }
 
 final class ScreensUITests: SodaUITestCase {
+    @MainActor func testAddPastDays() {
+        let app = launch("-inMemoryStore")
+        app.buttons["Add Past Days"].tap()
+        let save = app.buttons["savePastDay"]
+        XCTAssertTrue(save.waitForExistence(timeout: 5))
+        XCTAssertEqual(save.label, "Skip to Next Day")
+        let addCan = app.steppers.element(boundBy: 0).buttons.element(boundBy: 1)
+        addCan.tap()
+        addCan.tap()
+        app.buttons["Add Fountain Drink"].tap()
+        XCTAssertEqual(save.label, "Enter ounces")
+        XCTAssertFalse(save.isEnabled)
+        app.buttons["32"].tap()
+        XCTAssertEqual(save.label, "Save & Next Day")
+        screenshot("past-1")
+        save.tap()
+        // Starts on yesterday, so the next day is today.
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Saved 3 drinks for'")).firstMatch.waitForExistence(timeout: 5))
+        XCTAssertEqual(save.label, "No drinks added")
+        screenshot("past-2")
+        app.buttons["Done"].tap()
+        XCTAssertTrue(save.waitForNonExistence(timeout: 5))
+        XCTAssertEqual(app.staticTexts["todayOunces"].label, "0 oz")
+
+        app.tabBars.buttons["Stats"].tap()
+        XCTAssertTrue(app.staticTexts["56 oz"].waitForExistence(timeout: 5))
+        app.swipeUp()
+        XCTAssertTrue(app.staticTexts["None of these drinks have a time."].waitForExistence(timeout: 5))
+
+        // Editing keeps the time unknown until the user turns the switch off.
+        app.tabBars.buttons["History"].tap()
+        let rows = app.buttons.matching(identifier: "historyRow")
+        XCTAssertTrue(rows.firstMatch.waitForExistence(timeout: 5))
+        XCTAssertEqual(rows.matching(NSPredicate(format: "label CONTAINS 'No time'")).count, 2)
+        rows.firstMatch.tap()
+        let unknown = app.switches["I don't know the time"].firstMatch
+        XCTAssertTrue(unknown.waitForExistence(timeout: 5))
+        XCTAssertEqual(unknown.value as? String, "1")
+        screenshot("edit-untimed")
+        app.buttons["saveDrink"].tap()
+        XCTAssertTrue(unknown.waitForNonExistence(timeout: 5))
+        XCTAssertEqual(rows.matching(NSPredicate(format: "label CONTAINS 'No time'")).count, 2)
+    }
+
     @MainActor func testSampleDataScreens() {
         let app = launch("-sampleData")
         XCTAssertTrue(app.staticTexts["todayOunces"].waitForExistence(timeout: 10))

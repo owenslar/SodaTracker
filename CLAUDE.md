@@ -12,6 +12,7 @@ iPhone app (iOS 26+) for logging Diet Coke. SwiftUI, SwiftData, Swift Charts, Wi
 ## Rules
 - Stats work on `DrinkRecord` snapshots, never on `DrinkEntry`. Add a test in `SodaStatsTests` for each new stat.
 - Use `wallDate` for days and hours, `date` for elapsed time.
+- `hasTime == false` means only the day is known. Time-of-day stats must use timed drinks only.
 - `ContainerType` raw values and `DrinkEntry` property names are persisted: don't rename them. New properties need defaults.
 - Save through `Store.save(_:)` so the widget refreshes.
 - The App Group ID appears in `Store.swift` and both entitlements files; keep them the same.

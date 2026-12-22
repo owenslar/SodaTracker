@@ -28,7 +28,7 @@ enum SampleData {
                 let type = [ContainerType.can, .can, .can, .miniCan, .tallCan, .bottle, .fountain, .fountain]
                     .randomElement(using: &random)!
                 context.insert(DrinkEntry(
-                    container: type, ouncesEach: type.sizes.randomElement(using: &random)!, date: date,
+                    container: type, ouncesEach: type.sizes.randomElement(using: &random)!, date: date, hasTime: daysAgo < 20,
                     place: type == .fountain ? places.randomElement(using: &random) : nil))
             }
         }

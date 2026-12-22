@@ -5,6 +5,7 @@ struct LogView: View {
     @Query(sort: \DrinkEntry.date, order: .reverse) private var entries: [DrinkEntry]
     @Binding var editorOpen: Bool
     @State private var logging: ContainerType?
+    @State private var addingPastDays = false
     @State private var savedCount = 0
 
     private let columns = [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)]
@@ -24,6 +25,13 @@ struct LogView: View {
             }
             .background(Color(.systemGroupedBackground))
             .navigationTitle("Diet Coke")
+            .toolbar {
+                Button("Add Past Days", systemImage: "calendar.badge.plus") {
+                    editorOpen = true
+                    addingPastDays = true
+                }
+            }
+            .sheet(isPresented: $addingPastDays, onDismiss: { editorOpen = false }) { PastDaysView() }
             .onChange(of: logging) { if logging != nil { editorOpen = true } }
             .sheet(item: $logging, onDismiss: { editorOpen = false }) { container in
                 EntryEditor(container: container) { savedCount += 1 }
@@ -42,7 +50,8 @@ struct LogView: View {
                 .contentTransition(.numericText())
                 .accessibilityIdentifier("todayOunces")
             Text(count == 1 ? "1 drink" : "\(count) drinks")
-            if let last = entries.first?.date {
+            if let newest = entries.first, newest.hasTime {
+                let last = newest.date
                 Text(now.timeIntervalSince(last) < 60
                      ? "Last one just now"
                      : "Last one \(last.formatted(.relative(presentation: .numeric)))")

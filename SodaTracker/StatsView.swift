@@ -120,19 +120,33 @@ struct StatsView: View {
     }
 
     private func timeOfDay(_ stats: SodaStats) -> some View {
-        Card(title: "Time of day", detail: stats.peakHour.map { "Most between \(hourName($0)) and \(hourName($0 + 1))" }) {
-            Chart(stats.hours) { hour in
-                hourBar(hour)
-            }
-            .chartXScale(domain: 0...24)
-            .chartXAxis {
-                AxisMarks(values: [0, 6, 12, 18]) { value in
-                    AxisGridLine()
-                    AxisValueLabel { if let hour = value.as(Int.self) { Text(hourName(hour)) } }
-                }
-            }
-            .frame(height: 150)
+        Card(title: "Time of day", detail: timeOfDayDetail(stats)) {
+            if stats.timedDrinkCount > 0 { hourChart(stats) }
         }
+    }
+
+    private func timeOfDayDetail(_ stats: SodaStats) -> String? {
+        guard let peak = stats.peakHour else { return "None of these drinks have a time." }
+        let most = "Most between \(hourName(peak)) and \(hourName(peak + 1))"
+        return stats.timedDrinkCount == stats.drinkCount ? most : "\(most). \(basis(stats))."
+    }
+
+    private func basis(_ stats: SodaStats) -> String {
+        "Based on \(stats.timedDrinkCount.formatted()) of \(stats.drinkCount.formatted()) drinks"
+    }
+
+    private func hourChart(_ stats: SodaStats) -> some View {
+        Chart(stats.hours) { hour in
+            hourBar(hour)
+        }
+        .chartXScale(domain: 0...24)
+        .chartXAxis {
+            AxisMarks(values: [0, 6, 12, 18]) { value in
+                AxisGridLine()
+                AxisValueLabel { if let hour = value.as(Int.self) { Text(hourName(hour)) } }
+            }
+        }
+        .frame(height: 150)
     }
 
     private func hourBar(_ hour: SodaStats.Hour) -> some ChartContent {
@@ -200,6 +214,10 @@ struct StatsView: View {
             }
             if let gap = stats.averageGap {
                 Row(label: "Average time between drinks", value: duration(gap))
+            }
+            if stats.typicalFirstDrink != nil, stats.timedDrinkCount < stats.drinkCount {
+                Text("Typical first drink only uses days where every time is known.")
+                    .font(.caption).foregroundStyle(.secondary)
             }
         }
     }

@@ -66,7 +66,7 @@ struct HistoryView: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(record.quantity > 1 ? "\(record.quantity) × \(record.container.name)" : record.container.name)
                     .font(.headline)
-                Text([record.wallDate.formatted(date: .omitted, time: .shortened), record.place, record.note]
+                Text([record.hasTime ? record.wallDate.formatted(date: .omitted, time: .shortened) : "No time", record.place, record.note]
                     .compactMap { $0 }.joined(separator: " · "))
                     .font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
             }

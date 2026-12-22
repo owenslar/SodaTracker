@@ -15,12 +15,15 @@ struct CSVExport: Transferable {
     }
 
     func text() -> String {
-        var lines = ["timestamp,time_zone,container,quantity,ounces_each,total_ounces,caffeine_mg,place,note"]
+        var lines = ["timestamp,time_known,time_zone,container,quantity,ounces_each,total_ounces,caffeine_mg,place,note"]
         for record in records.sorted(by: { $0.date < $1.date }) {
             let zone = TimeZone(identifier: record.timeZoneID) ?? .current
             let fields = [
-                record.date.formatted(Date.ISO8601FormatStyle(timeZone: zone).year().month().day()
-                    .time(includingFractionalSeconds: false).timeZone(separator: .colon)),
+                record.hasTime
+                    ? record.date.formatted(Date.ISO8601FormatStyle(timeZone: zone).year().month().day()
+                        .time(includingFractionalSeconds: false).timeZone(separator: .colon))
+                    : record.date.formatted(Date.ISO8601FormatStyle(timeZone: zone).year().month().day()),
+                record.hasTime ? "yes" : "no",
                 record.timeZoneID,
                 record.container.name,
                 String(record.quantity),

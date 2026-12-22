@@ -6,6 +6,8 @@ struct DrinkRecord: Sendable {
     let ouncesEach: Double
     let quantity: Int
     let date: Date
+    /// False when only the day is known. `date` and `wallDate` are then noon: never use their hour.
+    let hasTime: Bool
     let timeZoneID: String
     let place: String?
     let note: String?
@@ -17,13 +19,14 @@ struct DrinkRecord: Sendable {
 
     init(
         container: ContainerType, ouncesEach: Double, quantity: Int = 1, date: Date,
-        timeZoneID: String? = nil, place: String? = nil, note: String? = nil,
+        hasTime: Bool = true, timeZoneID: String? = nil, place: String? = nil, note: String? = nil,
         calendar: Calendar = .current
     ) {
         self.container = container
         self.ouncesEach = ouncesEach
         self.quantity = quantity
         self.date = date
+        self.hasTime = hasTime
         self.timeZoneID = timeZoneID ?? calendar.timeZone.identifier
         self.place = place
         self.note = note
