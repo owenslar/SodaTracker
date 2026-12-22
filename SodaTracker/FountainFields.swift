@@ -38,6 +38,7 @@ struct FountainFields: View {
         chips(ContainerType.fountain.sizes.map(OuncesInput.text), selection: $ouncesText)
         TextField("Where from? (optional)", text: $place)
             .textInputAutocapitalization(.words)
+            .submitLabel(.done)
             .accessibilityIdentifier("placeField")
         if !recentPlaces.isEmpty { chips(recentPlaces, selection: $place) }
     }

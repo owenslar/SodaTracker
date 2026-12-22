@@ -73,21 +73,18 @@ struct EntryEditor: View {
                         .environment(\.timeZone, timeZone)
                     Toggle("I don't know the time", isOn: $timeUnknown)
                     TextField("Note (optional)", text: $note)
+                        .submitLabel(.done)
+                        .accessibilityIdentifier("noteField")
                 }
             }
+            .easyKeyboardDismissal()
             .navigationTitle(entry == nil ? container.name : "Edit Drink")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel", role: .cancel) { dismiss() } }
             }
             .safeAreaInset(edge: .bottom) {
-                Button(action: save) {
-                    Text(saveTitle).font(.headline).frame(maxWidth: .infinity).padding(.vertical, 8)
-                }
-                .buttonStyle(.borderedProminent)
-                .disabled(ounces == nil)
-                .padding()
-                .accessibilityIdentifier("saveDrink")
+                SaveBar(title: saveTitle, identifier: "saveDrink", isEnabled: ounces != nil, action: save)
             }
             .alert("Couldn't save", isPresented: .constant(saveError != nil)) {
                 Button("OK") { saveError = nil }

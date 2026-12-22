@@ -93,6 +93,7 @@ struct PastDaysView: View {
                     Text("These drinks are saved without a time, so they don't affect time-of-day stats.")
                 }
             }
+            .easyKeyboardDismissal()
             .navigationTitle("Add Past Days")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -104,13 +105,8 @@ struct PastDaysView: View {
                 }
             }
             .safeAreaInset(edge: .bottom) {
-                Button(action: save) {
-                    Text(buttonTitle).font(.headline).frame(maxWidth: .infinity).padding(.vertical, 8)
-                }
-                .buttonStyle(.borderedProminent)
-                .disabled(!day.isValid || (day.isEmpty && isToday))
-                .padding()
-                .accessibilityIdentifier("savePastDay")
+                SaveBar(title: buttonTitle, identifier: "savePastDay",
+                        isEnabled: day.isValid && !(day.isEmpty && isToday), action: save)
             }
             .alert("Couldn't save", isPresented: .constant(saveError != nil)) {
                 Button("OK") { saveError = nil }

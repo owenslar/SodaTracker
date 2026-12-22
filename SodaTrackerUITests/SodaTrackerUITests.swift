@@ -67,6 +67,57 @@ final class LogFlowUITests: SodaUITestCase {
 }
 
 final class ScreensUITests: SodaUITestCase {
+    @MainActor func testKeyboardDismissal() {
+        let app = launch("-inMemoryStore")
+        app.buttons["log-fountain"].tap()
+        let ounces = app.textFields["ouncesField"], place = app.textFields["placeField"]
+        let keyboard = app.keyboards.firstMatch
+        func open(_ field: XCUIElement) {
+            field.tap()
+            XCTAssertTrue(keyboard.waitForExistence(timeout: 5))
+        }
+        func expectClosed(_ how: String) {
+            XCTAssertTrue(keyboard.waitForNonExistence(timeout: 5), "\(how) should close the keyboard")
+        }
+        XCTAssertTrue(ounces.waitForExistence(timeout: 5))
+
+        open(ounces)
+        ounces.typeText("30.5")
+        screenshot("keyboard-open")
+        app.buttons["dismissKeyboard"].tap()
+        expectClosed("The hide button")
+        XCTAssertFalse(app.buttons["dismissKeyboard"].exists)
+        XCTAssertEqual(ounces.value as? String, "30.5")
+
+        open(ounces)
+        app.staticTexts["Quantity: 1"].tap()
+        expectClosed("Tapping outside")
+
+        open(ounces)
+        app.staticTexts["Quantity: 1"].swipeUp()
+        expectClosed("Scrolling")
+
+        // A button must work on the first tap while the keyboard is open.
+        open(ounces)
+        app.buttons["44"].tap()
+        expectClosed("Choosing a size")
+        XCTAssertEqual(ounces.value as? String, "44")
+
+        // Moving between fields keeps it open, and the Done key closes it.
+        open(ounces)
+        place.tap()
+        place.typeText("Swig")
+        XCTAssertTrue(keyboard.exists)
+        place.typeText("\n")
+        expectClosed("The Done key")
+
+        // Saving straight from the number pad still takes one tap.
+        open(ounces)
+        app.buttons["saveDrink"].tap()
+        XCTAssertTrue(app.buttons["saveDrink"].waitForNonExistence(timeout: 5))
+        XCTAssertEqual(app.staticTexts["todayOunces"].label, "44 oz")
+    }
+
     @MainActor func testAddPastDays() {
         let app = launch("-inMemoryStore")
         app.buttons["Add Past Days"].tap()
@@ -163,9 +214,14 @@ final class WidgetUITests: SodaUITestCase {
         let expected = (before + 12).formatted(.number.precision(.fractionLength(0...1))) + " oz"
         var widgetUpdated = home.staticTexts[expected].waitForExistence(timeout: 10)
         if !widgetUpdated {
-            // iOS ignores widget buttons for a few seconds after an install, while it registers their
-            // actions, and each test run reinstalls the app. The second tap below gets no retry.
+            // iOS rejects widget buttons for a few seconds after an install, while it registers their
+            // actions, and each test run reinstalls the app. The button has been seen to stay
+            // stuck after that, so go through the app before retrying. The second tap below gets no retry.
             print("RETRIED first tap")
+            app.activate()
+            XCTAssertTrue(today.waitForExistence(timeout: 5))
+            XCUIDevice.shared.press(.home)
+            XCTAssertTrue(logCan.waitForExistence(timeout: 8))
             logCan.tap()
             widgetUpdated = home.staticTexts[expected].waitForExistence(timeout: 10)
         }
