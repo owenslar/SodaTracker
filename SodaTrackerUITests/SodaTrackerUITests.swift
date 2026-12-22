@@ -74,5 +74,57 @@ final class ScreensUITests: SodaUITestCase {
         app.tabBars.buttons["History"].tap()
         XCTAssertTrue(app.buttons["historyRow"].firstMatch.waitForExistence(timeout: 5))
         screenshot("history")
+        app.tabBars.buttons["Stats"].tap()
+        XCTAssertTrue(app.staticTexts["totalOunces"].waitForExistence(timeout: 5))
+        screenshot("stats-1")
+        for page in 2...4 {
+            app.swipeUp()
+            screenshot("stats-\(page)")
+        }
+        app.swipeDown(velocity: .fast)
+        app.swipeDown(velocity: .fast)
+        app.buttons["All"].tap()
+        screenshot("stats-all")
+    }
+}
+
+/// Adds the widget to the Home Screen, logs from it, and checks that the app sees the drink.
+/// Uses the simulator's real database.
+final class WidgetUITests: SodaUITestCase {
+    @MainActor func testLogFromWidget() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launch()
+        let today = app.staticTexts["todayOunces"]
+        XCTAssertTrue(today.waitForExistence(timeout: 10))
+        let before = Double(today.label.replacingOccurrences(of: " oz", with: "").replacingOccurrences(of: ",", with: ""))!
+
+        let home = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        XCUIDevice.shared.press(.home)
+        let logCan = home.buttons["Log a can"].firstMatch
+        if !logCan.waitForExistence(timeout: 3) {
+            home.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.7)).press(forDuration: 2)
+            screenshot("w1")
+            home.buttons["Edit"].firstMatch.tap()
+            home.buttons["Add Widget"].firstMatch.tap()
+            let search = home.searchFields.firstMatch
+            XCTAssertTrue(search.waitForExistence(timeout: 8))
+            search.tap()
+            search.typeText("SodaTracker")
+            screenshot("w2")
+            home.collectionViews.cells.matching(NSPredicate(format: "label CONTAINS 'SodaTracker'")).firstMatch.tap()
+            screenshot("w3")
+            home.buttons.matching(NSPredicate(format: "label CONTAINS 'Add Widget'")).firstMatch.tap()
+            home.buttons["Done"].firstMatch.tap()
+        }
+        XCTAssertTrue(logCan.waitForExistence(timeout: 8))
+        logCan.tap()
+        sleep(3)
+        screenshot("widget")
+
+        app.activate()
+        let expected = (before + 12).formatted(.number.precision(.fractionLength(0...1))) + " oz"
+        let updated = expectation(for: NSPredicate(format: "label == %@", expected), evaluatedWith: today)
+        wait(for: [updated], timeout: 8)
     }
 }

@@ -19,6 +19,15 @@ enum Store {
         }
     }()
 
+    /// Totals for the day containing `now`, for the widget.
+    static func today(in context: ModelContext, now: Date = .now) throws -> (ounces: Double, drinks: Int) {
+        // Two days back covers any time zone difference; `onDay` does the exact match.
+        let cutoff = now.addingTimeInterval(-2 * 24 * 3600)
+        let recent = try context.fetch(FetchDescriptor<DrinkEntry>(predicate: #Predicate { $0.date >= cutoff }))
+        let today = recent.map { $0.record() }.onDay(of: now)
+        return (today.totalOunces, today.drinkCount)
+    }
+
     static func save(_ context: ModelContext) throws {
         try context.save()
         WidgetCenter.shared.reloadAllTimelines()
